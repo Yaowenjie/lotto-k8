@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>快乐8预测分析</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f1419;
+  color: #e7e9ea;
+  min-height: 100vh;
+}
+
+.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid #2f3336;
+  margin-bottom: 20px;
+}
+.header h1 { color: #fff; font-size: 24px; }
+.header .subtitle { color: #71767b; font-size: 13px; }
+.header-right { display: flex; align-items: center; gap: 15px; }
+
+/* Cards */
+.card {
+  background: #16181c;
+  border: 1px solid #2f3336;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #71767b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Metrics */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.metric {
+  background: #1c2128;
+  border: 1px solid #2f3336;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.metric .value { font-size: 28px; font-weight: 700; color: #fff; }
+.metric .label { font-size: 11px; color: #71767b; text-transform: uppercase; margin-top: 4px; }
+
+/* Grid layouts */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+
+/* Number balls */
+.balls { display: flex; flex-wrap: wrap; gap: 6px; }
+.ball {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.ball:hover { transform: scale(1.15); z-index: 1; }
+.ball.odd { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; }
+.ball.even { background: linear-gradient(135deg, #3498db, #2980b9); color: #fff; }
+.ball.hot { box-shadow: 0 0 12px #ff444488; }
+.ball.cold { background: #333; color: #888; border: 1px solid #555; }
+.ball.selected { background: linear-gradient(135deg, #667eea, #764ba2) !important; color: #fff; box-shadow: 0 0 15px #667eea88; }
+
+/* Section labels */
+.section-label {
+  font-size: 12px;
+  color: #71767b;
+  margin: 12px 0 8px 0;
+}
+.section-label.red { color: #e74c3c; }
+.section-label.blue { color: #3498db; }
+
+/* Predictions */
+.prediction-ball {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: #fff;
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+.prediction-ball:hover { transform: scale(1.08); }
+.prediction-ball .sub { font-size: 9px; opacity: 0.8; margin-top: 2px; }
+
+/* Heatmap */
+.heatmap { overflow-x: auto; }
+.heatmap table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.heatmap th, .heatmap td {
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid #2f3336;
+}
+.heatmap th { background: #1c2128; color: #71767b; }
+.heatmap td.hit { background: #667eea44; color: #a78bfa; font-weight: 600; }
+.heatmap td.miss { background: #1c2128; color: #444; }
+.heatmap td.header-cell { background: #1c2128; font-weight: 600; }
+
+/* Config panel */
+.config-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  padding: 15px 20px;
+  background: #1c2128;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.config-item { display: flex; flex-direction: column; gap: 6px; }
+.config-item label { font-size: 11px; color: #71767b; text-transform: uppercase; }
+.config-item input[type=range] { width: 140px; accent-color: #667eea; }
+.config-item .range-val { font-size: 13px; color: #667eea; font-weight: 600; }
+
+button {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+button:hover { opacity: 0.9; transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+button.secondary {
+  background: #2f3336;
+  color: #e7e9ea;
+}
+button.secondary:hover { background: #3f4448; }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  background: #1c2128;
+  color: #71767b;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #2f3336;
+}
+.data-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #2f3336;
+  color: #e7e9ea;
+}
+.data-table tr:hover td { background: #1c2128; }
+.data-table .hit-cell { color: #4ade80; font-weight: 600; }
+.data-table .miss-cell { color: #f87171; }
+
+/* Backtest bar */
+.backtest-bar {
+  height: 20px;
+  border-radius: 4px;
+  display: flex;
+  overflow: hidden;
+  margin: 4px 0;
+}
+.backtest-hit {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  height: 100%;
+  transition: width 0.3s;
+}
+.backtest-miss {
+  background: #2f3336;
+  height: 100%;
+}
+
+/* Tab */
+.tabs { display: flex; gap: 4px; margin-bottom: 15px; }
+.tab {
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #71767b;
+  background: transparent;
+  border: none;
+  transition: all 0.2s;
+}
+.tab:hover { background: #1c2128; color: #e7e9ea; }
+.tab.active {
+  background: #667eea22;
+  color: #667eea;
+  font-weight: 600;
+}
+
+/* Toast / loading */
+.loading { display: flex; align-items: center; gap: 10px; color: #71767b; font-size: 14px; }
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid #2f3336;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Info box */
+.info-box {
+  background: #667eea22;
+  border: 1px solid #667eea44;
+  border-radius: 8px;
+  padding: 12px 15px;
+  font-size: 13px;
+  color: #a78bfa;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0f1419; }
+::-webkit-scrollbar-thumb { background: #2f3336; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3f4448; }
+
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr 1fr; }
+  .config-panel { flex-direction: column; align-items: stretch; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1>🎰 快乐8预测分析</h1>
+      <div class="subtitle">历史数据分析 · 智能预测推荐 · 回测验证</div>
+    </div>
+    <div class="header-right">
+      <button onclick="updateData()" class="secondary">🔄 更新数据</button>
+      <button onclick="runPredict()">🎯 预测</button>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="config-panel">
+    <div class="config-item">
+      <label>历史期数</label>
+      <input type="range" id="cfgN" min="30" max="500" value="100" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgNVal">100期</span>
+    </div>
+    <div class="config-item">
+      <label>推荐数量</label>
+      <input type="range" id="cfgPick" min="4" max="15" value="8" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgPickVal">8个</span>
+    </div>
+    <div class="config-item">
+      <label>最大遗漏过滤</label>
+      <input type="range" id="cfgMaxMiss" min="3" max="15" value="5" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgMaxMissVal">5期</span>
+    </div>
+    <div class="config-item">
+      <label>遗漏权重</label>
+      <input type="range" id="cfgMissW" min="0" max="5" value="2" step="0.5" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgMissWVal">2.0</span>
+    </div>
+    <div class="config-item">
+      <label>热度权重</label>
+      <input type="range" id="cfgRecentW" min="0" max="5" value="3" step="0.5" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgRecentWVal">3.0</span>
+    </div>
+    <div class="config-item">
+      <label>历史概率权重</label>
+      <input type="range" id="cfgHitW" min="0" max="3" value="1" step="0.5" oninput="updateRangeLabel(this)">
+      <span class="range-val" id="cfgHitWVal">1.0</span>
+    </div>
+    <div class="config-item">
+      <label>排除冷号</label>
+      <input type="checkbox" id="cfgExcludeCold" checked style="accent-color:#667eea; width:18px; height:18px;">
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="metrics" id="statsMetrics" style="margin-bottom:20px;">
+    <div class="loading"><div class="spinner"></div>加载数据中...</div>
+  </div>
+
+  <!-- Last draw -->
+  <div class="card" id="lastDrawCard">
+    <div class="card-title">📊 上期开奖</div>
+    <div class="balls" id="lastBalls"></div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Hot/Cold -->
+    <div class="card">
+      <div class="card-title">🔥 号码热度 (近10期)</div>
+      <div class="section-label.red">🔥 热号 (≥3次)</div>
+      <div class="balls" id="hotBalls"></div>
+      <div class="section-label">🌡️ 温号 (1-2次)</div>
+      <div class="balls" id="warmBalls"></div>
+      <div class="section-label.blue">❄️ 冷号 (0次)</div>
+      <div class="balls" id="coldBalls"></div>
+    </div>
+
+    <!-- Miss ranking -->
+    <div class="card">
+      <div class="card-title">⏳ 遗漏排行榜</div>
+      <div style="max-height:300px; overflow-y:auto;">
+        <table class="data-table" id="missTable">
+          <thead><tr><th>#</th><th>号码</th><th>遗漏期数</th><th>建议</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prediction -->
+  <div class="card">
+    <div class="card-title">🎯 智能预测推荐</div>
+    <div class="grid-5" id="predGrid" style="margin-bottom:15px;"></div>
+    <div class="info-box" id="predInfo"></div>
+  </div>
+
+  <!-- Multi method -->
+  <div class="card">
+    <div class="card-title">⚡ 多方法对比</div>
+    <div id="multiMethod" class="grid-4"></div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="card">
+    <div class="card-title">🗺️ 近20期开奖热力图</div>
+    <div class="heatmap" id="heatmapDiv"></div>
+  </div>
+
+  <!-- Backtest -->
+  <div class="card">
+    <div class="card-title">📈 回测验证 (预测 vs 实际)</div>
+    <div style="max-height:400px; overflow-y:auto;">
+      <table class="data-table" id="backtestTable">
+        <thead><tr><th>期号</th><th>预测</th><th>实际</th><th>命中</th><th>命中率</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px; display:flex; gap:20px;" id="backtestSummary"></div>
+  </div>
+
+  <!-- Numbers detail -->
+  <div class="card">
+    <div class="card-title">🔍 全部号码详细指标</div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('all')">全部</button>
+      <button class="tab" onclick="showTab('hot')">热号</button>
+      <button class="tab" onclick="showTab('warm')">温号</button>
+      <button class="tab" onclick="showTab('cold')">冷号</button>
+    </div>
+    <div style="max-height:500px; overflow-y:auto;">
+      <table class="data-table" id="numDetailTable">
+        <thead><tr><th>号</th><th>遗漏</th><th>近10期</th><th>近5期</th><th>历史概率</th><th>综合分</th><th>20期走势</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ State ============
+let gData = null;
+let gAnalysis = null;
+let gPredictions = {};
+let gCurrentTab = 'all';
+
+// ============ Init ============
+async function init() {
+  await loadData();
+  await fetchStats();
+  await runPredict();
+  await fetchHeatmap();
+  await fetchBacktest();
+  await fetchNumDetail();
+}
+
+function updateRangeLabel(el) {
+  const id = el.id;
+  const val = el.value;
+  const unit = id === 'cfgN' ? '期' : id === 'cfgPick' ? '个' : '';
+  document.getElementById(id + 'Val').textContent = val + unit;
+}
+
+// ============ API ============
+const API = 'http://localhost:5177';
+
+async function api(path) {
+  try {
+    const r = await fetch(API + path);
+    return await r.json();
+  } catch (e) {
+    console.warn('API error:', e);
+    return null;
+  }
+}
+
+async function loadData() {
+  // Start server check
+  let ok = false;
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(API + '/api/ping');
+    if (r.ok) { ok = true; break; }
+    await new Promise(s => setTimeout(s, 1000));
+  }
+  if (!ok) {
+    document.getElementById('statsMetrics').innerHTML = 
+      '<div style="color:#f87171; padding:20px;">⚠️ API服务未启动，请先运行: <code style="background:#1c2128; padding:4px 8px; border-radius:4px;">cd /Users/wenyao/Projects/k8/predictor && python api_server.py</code></div>';
+  }
+}
+
+async function fetchStats() {
+  const n = document.getElementById('cfgN').value;
+  const data = await api(`/api/stats?n=${n}`);
+  if (!data) return;
+  gAnalysis = data;
+  
+  renderStats(data);
+  renderLastDraw(data);
+  renderHotCold(data);
+  renderMissTable(data);
+}
+
+function renderStats(data) {
+  const el = document.getElementById('statsMetrics');
+  el.innerHTML = `
+    <div class="metric"><div class="value">${data.total_periods}</div><div class="label">数据期数</div></div>
+    <div class="metric"><div class="value">${data.latest_expect}</div><div class="label">最新期号</div></div>
+    <div class="metric"><div class="value">${data.avg_consecutive_hits}</div><div class="label">近20期重号</div></div>
+    <div class="metric"><div class="value">${data.avg_odd_count}</div><div class="label">近20期奇数</div></div>
+    <div class="metric"><div class="value">${Math.round(data.avg_sum)}</div><div class="label">近50期和值</div></div>
+  `;
+}
+
+function renderLastDraw(data) {
+  const balls = data.last_numbers || [];
+  document.getElementById('lastBalls').innerHTML = balls.map(b => 
+    `<div class="ball ${b%2===1?'odd':'even'}">${String(b).padStart(2,'0')}</div>`
+  ).join('');
+}
+
+function renderHotCold(data) {
+  const hot = data.hot_nums_10 || [];
+  const warm = data.warm_nums_10 || [];
+  const cold = data.cold_nums_10 || [];
+  
+  document.getElementById('hotBalls').innerHTML = hot.map(b => 
+    `<div class="ball hot">${String(b).padStart(2,'0')}</div>`
+  ).join('');
+  document.getElementById('warmBalls').innerHTML = warm.map(b => 
+    `<div class="ball">${String(b).padStart(2,'0')}</div>`
+  ).join('');
+  document.getElementById('coldBalls').innerHTML = cold.map(b => 
+    `<div class="ball cold">${String(b).padStart(2,'0')}</div>`
+  ).join('');
+}
+
+function renderMissTable(data) {
+  const miss = data.miss_3plus || [];
+  const tbody = document.querySelector('#missTable tbody');
+  tbody.innerHTML = miss.slice(0, 30).map((item, i) => {
+    const [num, miss_v] = Array.isArray(item) ? item : [item, 0];
+    const advice = miss_v >= 8 ? '🔥 回补' : miss_v >= 5 ? '⚠️ 关注' : '';
+    return `<tr><td>${i+1}</td><td><b>${String(num).padStart(2,'0')}</b></td><td class="miss-cell">${miss_v}</td><td>${advice}</td></tr>`;
+  }).join('');
+}
+
+// ============ Predict ============
+async function runPredict() {
+  const params = getParams();
+  const data = await api(`/api/predict?${params}`);
+  if (!data) return;
+  
+  gPredictions = data;
+  renderPrediction(data);
+  
+  // Multi method
+  const multi = await api(`/api/predict/multi?${params}`);
+  if (multi) renderMultiMethod(multi);
+}
+
+function getParams() {
+  return new URLSearchParams({
+    n: document.getElementById('cfgN').value,
+    pick: document.getElementById('cfgPick').value,
+    max_miss: document.getElementById('cfgMaxMiss').value,
+    miss_weight: document.getElementById('cfgMissW').value,
+    recent_weight: document.getElementById('cfgRecentW').value,
+    hit_rate_weight: document.getElementById('cfgHitW').value,
+    exclude_cold: document.getElementById('cfgExcludeCold').checked
+  });
+}
+
+function renderPrediction(data) {
+  const nums = data.numbers || [];
+  const scores = data.scores || {};
+  const misses = data.misses || {};
+  const zones = data.zone_dist || {};
+  
+  const grid = document.getElementById('predGrid');
+  grid.innerHTML = nums.map(n => {
+    const score = scores[n] || 0;
+    const miss = misses[n] || 0;
+    const intensity = Math.min(Math.round(score * 25), 255);
+    const r = Math.min(intensity + 50, 255).toString(16).padStart(2,'0');
+    const color = `#${r}44ee`;
+    return `<div class="prediction-ball selected" style="background:${color};" title="分数:${score} 遗漏:${miss}期">
+      <span>${String(n).padStart(2,'0')}</span>
+      <span class="sub">${score.toFixed(1)}</span>
+    </div>`;
+  }).join('');
+  
+  document.getElementById('predInfo').innerHTML = `
+    <b>推荐组合：</b>${nums.map(n=>String(n).padStart(2,'0')).join(' ')} 
+    &nbsp;|&nbsp; 区间分布: ${Object.entries(zones).map(([k,v])=>`${k}:${v}个`).join(', ')}
+    &nbsp;|&nbsp; 上期重号: ${data.consecutive_hits ? data.consecutive_hits.slice(0,10).join(',') : '-'}
+  `;
+}
+
+function renderMultiMethod(multi) {
+  const el = document.getElementById('multiMethod');
+  el.innerHTML = Object.entries(multi).map(([name, result]) => {
+    const nums = result.numbers || [];
+    return `<div style="background:#1c2128; border-radius:10px; padding:12px;">
+      <div style="font-size:12px; color:#71767b; margin-bottom:8px;">${name}</div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px;">
+        ${nums.map(n=>`<div class="ball even" style="width:32px;height:32px;font-size:12px;">${String(n).padStart(2,'0')}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============ Heatmap ============
+async function fetchHeatmap() {
+  const data = await api('/api/heatmap/20');
+  if (!data) return;
+  
+  const el = document.getElementById('heatmapDiv');
+  
+  // Build zone heatmap
+  const zones = ['01-20', '21-40', '41-60', '61-80'];
+  const zoneRanges = [[1,20],[21,40],[41,60],[61,80]];
+  
+  let html = '<table><thead><tr><th>区间</th>';
+  data.forEach(item => {
+    html += `<th>${item.expect.slice(-3)}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  
+  zones.forEach((zname, zi) => {
+    html += `<tr><td class="header-cell">${zname}</td>`;
+    data.forEach(item => {
+      const zone_balls = item.balls.filter(b => b >= zoneRanges[zi][0] && b <= zoneRanges[zi][1]);
+      const count = zone_balls.length;
+      const cls = count >= 6 ? 'hit' : 'miss';
+      html += `<td class="${cls}" title="${zone_balls.join(',')}">${count}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+// ============ Backtest ============
+async function fetchBacktest() {
+  const params = getParams();
+  const data = await api(`/api/backtest?${params}`);
+  if (!data) return;
+  
+  const tbody = document.querySelector('#backtestTable tbody');
+  tbody.innerHTML = (data.results || []).map(r => {
+    const pred_str = (r.predicted||[]).map(n=>String(n).padStart(2,'0')).join(' ');
+    const actual_str = (r.actual||[]).map(n=>String(n).padStart(2,'0')).join(' ');
+    const hit_cls = r.hits >= 3 ? 'hit-cell' : '';
+    const bar_pct = (r.hits / r.predicted.length * 100).toFixed(0);
+    return `<tr>
+      <td><b>${r.expect}</b></td>
+      <td style="font-size:11px;">${pred_str}</td>
+      <td style="font-size:11px;color:#71767b;">${actual_str}</td>
+      <td class="${hit_cls}"><b>${r.hits}/${r.predicted.length}</b></td>
+      <td>
+        <div class="backtest-bar"><div class="backtest-hit" style="width:${bar_pct}%"></div></div>
+        <small style="color:#71767b;">${r.hit_rate}%</small>
+      </td>
+    </tr>`;
+  }).join('');
+  
+  const s = data.summary || {};
+  document.getElementById('backtestSummary').innerHTML = `
+    <div class="metric"><div class="value">${s.total_hits || 0}/${s.total_possible || 0}</div><div class="label">累计命中</div></div>
+    <div class="metric"><div class="value">${s.hit_rate || 0}%</div><div class="label">累计命中率</div></div>
+  `;
+}
+
+// ============ Numbers detail ============
+async function fetchNumDetail() {
+  const n = document.getElementById('cfgN').value;
+  const data = await api(`/api/numbers/all?n=${n}`);
+  if (!data) return;
+  gData = data;
+  renderNumDetail();
+}
+
+function showTab(tab) {
+  gCurrentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderNumDetail();
+}
+
+function renderNumDetail() {
+  if (!gData) return;
+  
+  let nums = gData;
+  if (gCurrentTab === 'hot') nums = nums.filter(n => n.recent_freq_10 >= 3);
+  else if (gCurrentTab === 'warm') nums = nums.filter(n => n.recent_freq_10 >= 1 && n.recent_freq_10 <= 2);
+  else if (gCurrentTab === 'cold') nums = nums.filter(n => n.recent_freq_10 === 0);
+  
+  const tbody = document.querySelector('#numDetailTable tbody');
+  tbody.innerHTML = nums.map(n => {
+    const pattern = (n.pattern_20 || []).map(p => p ? '●' : '○').join('');
+    const score_cls = n.score >= 5 ? 'hit-cell' : n.score >= 3 ? '' : '';
+    const miss_cls = n.recent_miss >= 5 ? 'miss-cell' : '';
+    return `<tr>
+      <td><b>${String(n.number).padStart(2,'0')}</b></td>
+      <td class="${miss_cls}">${n.recent_miss}</td>
+      <td>${n.recent_freq_10}</td>
+      <td>${n.recent_freq_5}</td>
+      <td>${(n.hit_rate * 100).toFixed(1)}%</td>
+      <td class="${score_cls}">${n.score.toFixed(2)}</td>
+      <td style="font-size:10px; color:#71767b; letter-spacing:1px;">${pattern}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============ Update ============
+async function updateData() {
+  const btn = document.querySelector('button.secondary');
+  btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div>';
+  
+  const r = await fetch(API + '/api/update', { method: 'POST' });
+  const result = await r.json();
+  
+  btn.innerHTML = '🔄 更新数据';
+  
+  // Reload
+  await loadData();
+  await fetchStats();
+  await runPredict();
+}
+
+// ============ Start ============
+init();
+</script>
+</body>
+</html>
