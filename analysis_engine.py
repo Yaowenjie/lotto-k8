@@ -16,10 +16,19 @@
 
 import sqlite3
 import random
+import os
 from collections import Counter, defaultdict
 from typing import List, Dict, Set, Tuple, Optional
 
-DB_PATH = "/Users/wenyao/Projects/k8/predictor/data/k8.db"
+# 兼容本地开发和 Streamlit Cloud 部署
+def _get_db_path():
+    if os.path.exists("/mount/src/lotto-k8"):
+        # Streamlit Cloud 部署环境
+        return "/mount/src/lotto-k8/data/k8.db"
+    # 本地开发
+    return os.path.join(os.path.dirname(__file__), "data", "k8.db")
+
+DB_PATH = _get_db_path()
 random.seed()
 
 # ============ 数据加载 ============
